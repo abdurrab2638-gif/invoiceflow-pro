@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InvoiceFlow Pro — Smart Global Invoice Generator</title>
+    <script src="https://tailwindcss.com"></script>
+    <script src="https://cloudflare.com"></script>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Navbar (Trust & Branding) -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-10 no-print">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="bg-indigo-600 text-white p-2 rounded-lg font-bold text-lg">IF</div>
+                <div>
+                    <span class="font-bold text-xl text-slate-900">InvoiceFlow</span>
+                    <span class="text-xs bg-indigo-100 text-indigo-700 font-semibold px-2 py-0.5 rounded-full ml-1">BETA</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="hidden md:inline-flex items-center text-xs text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+                    🔒 100% Private (Saved Locally)
+                </span>
+                <button onclick="openProModal()" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition">
+                    ✨ Upgrade to Pro
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="max-w-6xl mx-auto px-4 py-8 flex-grow w-full grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Controls Panel -->
+        <div class="lg:col-span-4 space-y-6 no-print">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                <h2 class="font-bold text-slate-800 text-lg border-b pb-2">⚙️ Invoice Settings</h2>
+                
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Currency</label>
+                    <select id="currencySelect" onchange="updateCurrency()" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <option value="$">USD ($) - US Dollar</option>
+                        <option value="Rs ">PKR (Rs) - Pakistani Rupee</option>
+                        <option value="€">EUR (€) - Euro</option>
+                        <option value="£">GBP (£) - British Pound</option>
+                        <option value="AED ">AED - UAE Dirham</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tax Rate (%)</label>
+                    <input type="number" id="taxRate" value="0" min="0" max="100" oninput="calculateTotals()" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Brand Accent Color</label>
+                    <div class="flex space-x-2 mt-1">
+                        <button onclick="setThemeColor('#4f46e5')" class="w-7 h-7 rounded-full bg-indigo-600 border-2 border-white shadow"></button>
+                        <button onclick="setThemeColor('#059669')" class="w-7 h-7 rounded-full bg-emerald-600 border-2 border-white shadow"></button>
+                        <button onclick="setThemeColor('#0284c7')" class="w-7 h-7 rounded-full bg-sky-600 border-2 border-white shadow"></button>
+                        <button onclick="setThemeColor('#1e293b')" class="w-7 h-7 rounded-full bg-slate-800 border-2 border-white shadow"></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
+                <button onclick="downloadPDF()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-lg shadow transition flex items-center justify-center space-x-2">
+                    <span>📥 Download PDF Invoice</span>
+                </button>
+                <button onclick="resetForm()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2.5 px-4 rounded-lg text-sm transition">
+                    🔄 Reset / New Invoice
+                </button>
+            </div>
+
+            <!-- Future Roadmap Teaser -->
+            <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+                <h3 class="text-xs font-bold text-indigo-800 uppercase tracking-wider mb-1">🚀 Coming Next Week</h3>
+                <p class="text-xs text-indigo-700 leading-relaxed">
+                    • AI Voice-to-Invoice Generator<br>
+                    • Direct WhatsApp & Email Sharing<br>
+                    • Custom Logo Upload & Client Book
+                </p>
+            </div>
+        </div>
+
+        <!-- Right Invoice Preview Canvas -->
+        <div class="lg:col-span-8">
+            <div id="invoice-box" class="bg-white p-8 md:p-10 rounded-xl shadow-md border border-slate-200">
+                
+                <!-- Header -->
+                <div class="flex flex-col md:flex-row justify-between items-start border-b border-slate-200 pb-6 mb-6">
+                    <div class="w-full md:w-1/2">
+                        <input type="text" id="businessName" placeholder="Your Business / Your Name" value="Studio Creative" oninput="saveData()" class="text-2xl font-bold text-slate-900 w-full outline-none border-b border-transparent focus:border-indigo-400 pb-1">
+                        <textarea id="businessDetails" rows="2" placeholder="Your Email, Phone & Address" oninput="saveData()" class="text-sm text-slate-500 w-full mt-2 outline-none resize-none">hello@yourstudio.com&#10;Lahore / New York</textarea>
+                    </div>
+                    <div class="w-full md:w-1/2 md:text-right mt-4 md:mt-0">
+                        <h1 id="invoiceHeading" class="text-3xl font-extrabold tracking-tight text-indigo-600 uppercase">INVOICE</h1>
+                        <div class="mt-2 space-y-1 text-sm text-slate-600">
+                            <div class="flex md:justify-end items-center space-x-2">
+                                <span class="font-medium">Invoice #:</span>
+                                <input type="text" id="invoiceNumber" value="INV-001" oninput="saveData()" class="w-24 text-right font-semibold text-slate-800 outline-none border-b border-slate-200 focus:border-indigo-500">
+                            </div>
+                            <div class="flex md:justify-end items-center space-x-2">
+                                <span class="font-medium">Date:</span>
+                                <input type="date" id="invoiceDate" oninput="saveData()" class="text-right text-slate-800 outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bill To -->
+                <div class="mb-8">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Bill To:</p>
+                    <input type="text" id="clientName" placeholder="Client Name or Company" value="Acme Global Corp" oninput="saveData()" class="text-lg font-semibold text-slate-800 w-full outline-none border-b border-transparent focus:border-indigo-400">
+                    <input type="text" id="clientEmail" placeholder="Client Email or Address" value="billing@acmecorp.com" oninput="saveData()" class="text-sm text-slate-500 w-full mt-1 outline-none">
+                </div>
+
+                <!-- Line Items Table -->
+                <div class="overflow-x-auto mb-6">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr id="tableHeader" class="bg-indigo-600 text-white text-xs uppercase">
+                                <th class="py-3 px-4 rounded-tl-lg">Description</th>
+                                <th class="py-3 px-3 w-20 text-center">Qty</th>
+                                <th class="py-3 px-3 w-28 text-right">Price</th>
+                                <th class="py-3 px-4 w-28 text-right rounded-tr-lg">Total</th>
+                                <th class="py-3 px-2 w-8 no-print"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsBody" class="divide-y divide-slate-200 text-sm">
+                        </tbody>
+                    </table>
+                </div>
+
+                <button onclick="addItem()" class="no-print text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center space-x-1 mb-8">
+                    <span>+ Add Line Item</span>
+                </button>
+
+                <!-- Totals Section -->
+                <div class="flex justify-end border-t border-slate-200 pt-6">
+                    <div class="w-full md:w-64 space-y-2 text-sm">
+                        <div class="flex justify-between text-slate-600">
+                            <span>Subtotal:</span>
+                            <span id="subtotalDisplay" class="font-medium">$0.00</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>Tax (<span id="taxPercentDisplay">0</span>%):</span>
+                            <span id="taxDisplay" class="font-medium">$0.00</span>
+                        </div>
+                        <div class="flex justify-between text-lg font-bold text-slate-900 border-t border-slate-200 pt-2">
+                            <span>Total Due:</span>
+                            <span id="grandTotalDisplay" class="text-indigo-600">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div class="mt-8 pt-6 border-t border-slate-100">
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Payment Terms & Notes:</label>
+                    <textarea id="notes" rows="2" oninput="saveData()" class="w-full text-xs text-slate-600 outline-none resize-none">Thank you for your business! Please complete payment within 7 days via Bank Transfer or Wise.</textarea>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Pro Upgrade Modal -->
+    <div id="proModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button onclick="closeProModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 font-bold text-lg">✕</button>
+            <div class="bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full inline-block mb-3">EARLY ACCESS WAITLIST</div>
+            <h3 class="text-2xl font-bold text-slate-900 mb-2">Upgrade to InvoiceFlow Pro</h3>
+            <p class="text-sm text-slate-600 mb-4">Unlock unlimited cloud sync, custom company logos, AI voice billing, and automated payment reminders for just <strong>$5/month</strong>.</p>
+            <ul class="text-sm text-slate-700 space-y-2 mb-5">
+                <li>✅ Upload Custom Brand Logo</li>
+                <li>✅ Save Unlimited Clients & History</li>
+                <li>✅ AI Auto-Fill from Text Prompts</li>
+                <li>✅ Priority 24/7 Support</li>
+            </ul>
+            <input type="email" id="waitlistEmail" placeholder="Enter your email for 50% lifetime discount" class="w-full border border-slate-300 rounded-lg p-3 text-sm mb-3 outline-none focus:ring-2 focus:ring-indigo-500">
+            <button onclick="joinWaitlist()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition">Notify Me & Claim 50% Off</button>
+        </div>
+    </div>
+
+    <script>
+        let currency = '$';
+        let items = [
+            { desc: 'Website UI/UX Design & Development', qty: 1, price: 250 },
+            { desc: 'SEO & Speed Optimization', qty: 1, price: 100 }
+        ];
+
+        document.getElementById('invoiceDate').valueAsDate = new Date();
+
+        function renderItems() {
+            const tbody = document.getElementById('itemsBody');
+            tbody.innerHTML = '';
+            items.forEach((item, index) => {
+                const rowTotal = (item.qty * item.price).toFixed(2);
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="py-3 px-4"><input type="text" value="${item.desc}" oninput="updateItem(${index}, 'desc', this.value)" class="w-full outline-none bg-transparent"></td>
+                        <td class="py-3 px-3"><input type="number" value="${item.qty}" min="1" oninput="updateItem(${index}, 'qty', this.value)" class="w-full text-center outline-none bg-transparent"></td>
+                        <td class="py-3 px-3"><input type="number" value="${item.price}" min="0" oninput="updateItem(${index}, 'price', this.value)" class="w-full text-right outline-none bg-transparent"></td>
+                        <td class="py-3 px-4 text-right font-semibold text-slate-800">${currency}${rowTotal}</td>
+                        <td class="py-3 px-2 text-center no-print"><button onclick="removeItem(${index})" class="text-red-400 hover:text-red-600 font-bold">×</button></td>
+                    </tr>
+                `;
+            });
+            calculateTotals();
+            saveData();
+        }
+
+        function addItem() {
+            items.push({ desc: 'New Service / Product', qty: 1, price: 50 });
+            renderItems();
+        }
+
+        function updateItem(index, field, value) {
+            if (field === 'qty' || field === 'price') {
+                items[index][field] = parseFloat(value) || 0;
+            } else {
+                items[index][field] = value;
+            }
+            renderItems();
+        }
+
+        function removeItem(index) {
+            if (items.length > 1) {
+                items.splice(index, 1);
+                renderItems();
+            }
+        }
+
+        function updateCurrency() {
+            currency = document.getElementById('currencySelect').value;
+            renderItems();
+        }
+
+        function calculateTotals() {
+            const subtotal = items.reduce((sum, item) => sum + (item.qty * item.price), 0);
+            const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+            const taxAmount = (subtotal * taxRate) / 100;
+            const grandTotal = subtotal + taxAmount;
+
+            document.getElementById('taxPercentDisplay').innerText = taxRate;
+            document.getElementById('subtotalDisplay').innerText = currency + subtotal.toFixed(2);
+            document.getElementById('taxDisplay').innerText = currency + taxAmount.toFixed(2);
+            document.getElementById('grandTotalDisplay').innerText = currency + grandTotal.toFixed(2);
+        }
+
+        function setThemeColor(color) {
+            document.getElementById('invoiceHeading').style.color = color;
+            document.getElementById('tableHeader').style.backgroundColor = color;
+            document.getElementById('grandTotalDisplay').style.color = color;
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('invoice-box');
+            const invNum = document.getElementById('invoiceNumber').value || 'Invoice';
+            const opt = {
+                margin: 0.4,
+                filename: `${invNum}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        function saveData() {
+            const data = {
+                businessName: document.getElementById('businessName').value,
+                businessDetails: document.getElementById('businessDetails').value,
+                invoiceNumber: document.getElementById('invoiceNumber').value,
+                clientName: document.getElementById('clientName').value,
+                clientEmail: document.getElementById('clientEmail').value,
+                notes: document.getElementById('notes').value,
+                items: items
+            };
+            localStorage.setItem('invoiceFlowData', JSON.stringify(data));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('invoiceFlowData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                document.getElementById('businessName').value = data.businessName || '';
+                document.getElementById('businessDetails').value = data.businessDetails || '';
+                document.getElementById('invoiceNumber').value = data.invoiceNumber || 'INV-001';
+                document.getElementById('clientName').value = data.clientName || '';
+                document.getElementById('clientEmail').value = data.clientEmail || '';
+                document.getElementById('notes').value = data.notes || '';
+                if (data.items && data.items.length > 0) items = data.items;
+            }
+            renderItems();
+        }
+
+        function resetForm() {
+            if(confirm("Are you sure you want to clear and start a new invoice?")) {
+                localStorage.removeItem('invoiceFlowData');
+                location.reload();
+            }
+        }
+
+        function openProModal() { document.getElementById('proModal').classList.remove('hidden'); }
+        function closeProModal() { document.getElementById('proModal').classList.add('hidden'); }
+        function joinWaitlist() {
+            const email = document.getElementById('waitlistEmail').value;
+            if(email && email.includes('@')) {
+                alert("Thank you! You are on the VIP list for InvoiceFlow Pro.");
+                closeProModal();
+            } else {
+                alert("Please enter a valid email address.");
+            }
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
